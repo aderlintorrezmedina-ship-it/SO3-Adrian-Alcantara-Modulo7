@@ -1,0 +1,60 @@
+Comandos usados practica 1 (NFS - Linux a Linux)
+============================================
+# En el Servidor:
+sudo dnf install nfs-utils -y
+sudo systemctl enable --now nfs-server
+sudo mkdir -p /srv/nfs/OS3
+sudo touch /srv/nfs/OS3/Adrian{1..100}.txt
+sudo chmod -R 777 /srv/nfs/OS3
+sudo nano /etc/exports
+# Agregar: /srv/nfs/OS3 *(rw,sync,no_root_squash)
+sudo exportfs -arv
+sudo firewall-cmd --permanent --add-service=nfs
+sudo firewall-cmd --permanent --add-service=mountd
+sudo firewall-cmd --permanent --add-service=rpc-bind
+sudo firewall-cmd --reload
+
+# En el Cliente:
+sudo dnf install nfs-utils -y
+sudo mkdir -p /mnt/nfs_share
+sudo mount 192.168.11.128:/srv/nfs/OS3 /mnt/nfs_share
+ls /mnt/nfs_share
+sudo nano /etc/fstab
+# Agregar: 192.168.11.128:/srv/nfs/OS3 /mnt/nfs_share nfs defaults 0 0
+sudo reboot
+
+
+
+Comandos usados practica 2 (SAMBA - Windows)
+============================================
+sudo dnf install samba samba-common samba-client -y
+sudo systemctl enable --now smb nmb
+sudo mkdir -p /srv/samba/adrian_files
+sudo touch /srv/samba/adrian_files/adrian{1..100}.txt
+sudo chmod -R 777 /srv/samba/adrian_files
+sudo nano /etc/samba/smb.conf
+# Configurar sección [AdrianShare]
+sudo systemctl restart smb nmb
+sudo firewall-cmd --permanent --add-service=samba
+sudo firewall-cmd --reload
+# En Windows:
+# net use Z: \\192.168.11.128\AdrianShare
+# notepad Z:\adrian99.txt (Modificar con la frase del zumzum)
+# En Linux para validar:
+cat /srv/samba/adrian_files/adrian99.txt
+
+
+
+Comandos usados practica 3 (Controlador de Dominio AD)
+============================================
+sudo useradd lanegracubana
+# Contraseña: (20250158)
+echo "20250158" | sudo passwd --stdin lanegracubana
+sudo smbpasswd -a lanegracubana
+sudo dnf install samba-dc -y
+# Realizar el Snapshot antes del siguiente paso
+sudo samba-tool domain provision --use-rfc2307 --interactive
+# Configurar Realm: SO3.INET y Domain: SO3
+sudo systemctl restart samba-ad-dc
+sudo firewall-cmd --permanent --add-port={53/tcp,53/udp,88/tcp,88/udp,135/tcp,139/tcp,389/tcp,389/udp,445/tcp,464/tcp,464/udp,636/tcp,3268/tcp,3269/tcp}
+sudo firewall-cmd --reload
